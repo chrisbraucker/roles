@@ -10,6 +10,16 @@
       - 'nginx_state in ["reloaded", "restarted", "started", "stopped"]'
       - 'nginx_container_uid | int >= 0'
       - 'nginx_container_gid | int >= 0'
+      - 'nginx_sites_dir is string'
+      - 'nginx_sites_dir | length > 0'
+      - 'nginx_sites_dir.startswith("/")'
+      - "':' not in nginx_sites_dir"
+      - 'nginx_sites_container_dir is string'
+      - 'nginx_sites_container_dir.startswith("/")'
+      - "nginx_sites_container_dir != '/'"
+      - "nginx_sites_container_dir.split('/') | select('equalto', '.') | list | length == 0"
+      - "nginx_sites_container_dir.split('/') | select('equalto', '..') | list | length == 0"
+      - "':' not in nginx_sites_container_dir"
       - 'nginx_networks | length > 0'
       - >-
         nginx_network_aliases
@@ -19,9 +29,8 @@
         == nginx_network_aliases | length
     fail_msg: >-
       nginx requires image, service, lifecycle, runtime UID/GID, at least one
-      Quadlet network, and Quadlet unit directory. If set, memory and network
-      aliases must be non-empty.
-
+      Quadlet network, Quadlet unit directory, and valid host and container
+      static-site paths. If set, memory and network aliases must be non-empty.
 
 - name: 'Assemble nginx quadlet volumes'
   ansible.builtin.set_fact:
@@ -46,6 +55,7 @@
       - '{{ nginx_stream_config_dir }}:/etc/nginx/stream.d:Z'
       - '{{ nginx_include_config_dir }}:/etc/nginx/includes:Z'
       - '{{ nginx_cache_dir }}:/var/cache/nginx:Z'
+      - '{{ nginx_sites_dir }}:{{ nginx_sites_container_dir }}:Z,ro'
 
 
 - name: 'Ensure nginx host directories exist'
@@ -57,6 +67,7 @@
     mode: '{{ item.mode | default(nginx_config_dir_mode) }}'
   loop:
     - path: '{{ nginx_base_dir }}'
+    - path: '{{ nginx_sites_dir }}'
     - path: '{{ nginx_config_dir }}'
     - path: '{{ nginx_http_config_dir }}'
     - path: '{{ nginx_stream_config_dir }}'

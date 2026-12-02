@@ -8,6 +8,16 @@ argument_specs:
         default: '/srv/nginx'
         description: 'Base host directory for nginx configuration, content, cache, and certificates.'
 
+      nginx_sites_dir:
+        type: 'str'
+        default: '/srv/nginx/sites'
+        description: 'Host directory containing static sites in user-defined subdirectories, mounted read-only into the nginx container.'
+
+      nginx_sites_container_dir:
+        type: 'str'
+        default: '/usr/local/share/html'
+        description: 'Container directory where nginx_sites_dir is mounted.'
+
       nginx_quadlet_unit_dir:
         type: 'str'
         default: '/etc/containers/systemd'
@@ -237,7 +247,7 @@ argument_specs:
         type: 'list'
         elements: 'dict'
         default: []
-        description: 'Structured HTTP server definitions rendered into http.d; proxy backend targets should use fixed IP addresses.'
+        description: 'Structured HTTP server definitions rendered into http.d, supporting proxy upstreams or static roots; proxy backend targets should use fixed IP addresses.'
 
       nginx_http_https_proxy_protocol_trusted_addresses:
         type: 'list'
@@ -276,6 +286,11 @@ argument_specs:
         type: 'str'
         default: 'max-age=31536000; includeSubDomains'
         description: 'Default Strict-Transport-Security header value used when a site enables HSTS.'
+
+      nginx_http_site_autoindex_default:
+        type: 'bool'
+        default: false
+        description: 'Default directory-listing behavior for HTTP sites; individual sites can override this with autoindex.'
 
       nginx_http_site_use_default_limits:
         type: 'bool'

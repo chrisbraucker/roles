@@ -19,7 +19,9 @@ Quadlet-managed nginx reverse proxy role with structured HTTP and stream site re
 
 ## Core Behavior
 
-- mounts only `nginx.conf` plus managed config subdirectories into `/etc/nginx`
+- mounts `nginx.conf` plus managed config subdirectories into `/etc/nginx`
+- mounts the static-site tree `nginx_sites_dir` read-only at `nginx_sites_container_dir` (default `/usr/local/share/html`); this is the role's only static-site content mount
+- creates the shared site directory but does not populate it
 - can consume certbot-managed certificates directly from the mounted Let's Encrypt tree
 - can serve the certbot HTTP-01 webroot from the global HTTP redirect server
 - runs the container as the configured UID/GID and adds `NET_BIND_SERVICE` so
@@ -40,21 +42,35 @@ If an address changes, update the nginx target and redeploy the config.
 
 ## Important Variables
 
+- `nginx_base_dir`
+- `nginx_sites_dir`
+- `nginx_sites_container_dir`
 - `nginx_image_repo`
 - `nginx_image_ref`
 - `nginx_memory`
 - `nginx_service_name`
+- `nginx_state`
+- `nginx_enabled`
 - `nginx_quadlet_unit_dir`
 - `nginx_container_uid`
 - `nginx_container_gid`
 - `nginx_networks`
 - `nginx_network_aliases`
+- `nginx_http_sites`
+- `nginx_http_snippets`
+- `nginx_include_snippets`
+- `nginx_stream_sites`
+- `nginx_stream_snippets`
+- `nginx_http_site_hsts_default`
+- `nginx_http_site_autoindex_default`
 - `nginx_global_https_redirect`
 - `nginx_global_https_redirect_http_port`
 - `nginx_mount_letsencrypt`
 - `nginx_letsencrypt_dir`
 - `nginx_certbot_http_01_enabled`
 - `nginx_certbot_http_01_webroot`
+- `nginx_ssl_stapling_enabled`
+- `nginx_ssl_stapling_resolver`
 - `nginx_limit_req_zones`
 - `nginx_limit_conn_zones`
 - `nginx_http_site_use_default_limits`
@@ -82,7 +98,12 @@ only when set.
 
 ## HTTP Site Behavior
 
-- `tls_certificate_name` derives `fullchain.pem`, `privkey.pem`, and `chain.pem` paths under `/etc/letsencrypt/live/<name>/`
+- the role mounts the whole `nginx_sites_dir` at `nginx_sites_container_dir` read-only with SELinux relabeling; by default the host directory is `{{ nginx_base_dir }}/sites` and the container directory is `/usr/local/share/html`
+- this volume mount does not create an nginx server or assign a site root; put each site's files in a user-defined subdirectory under `nginx_sites_dir` and set `root` to the matching child under `nginx_sites_container_dir`, such as `/usr/local/share/html/example.com`
+- do not set a site's `root` to the shared mount directory itself; use a child directory for every static site
+- the role creates the shared `nginx_sites_dir`, but the importing playbook or taskbook must create and populate each site subdirectory; ensure directories are traversable and files readable by the nginx container UID
+- `autoindex` is explicitly rendered per site and defaults to `off`; set `nginx_http_site_autoindex_default` to change the default or `autoindex` on one site
+- `tls_certificate_name` derives `fullchain.pem`, `privkey.pem`, and `chain.pem` paths under `/etc/letsencrypt/live/<name>/`; alternatively, set `tls_certificate` and `tls_certificate_key` directly, with an optional trusted chain path
 - set `listen_https_proxy_protocol: true` on an HTTPS site when it receives traffic from a local stream proxy that sends PROXY protocol; Nginx restores the client address and port for logs and forwarded headers
 - `nginx_http_https_proxy_protocol_trusted_addresses` lists the proxy addresses allowed to supply PROXY headers and defaults to `127.0.0.1`
 - sites using PROXY protocol must use HTTPS-only server blocks; their `X-Forwarded-Port` and `grpc_set_headers` default use the original destination port from the PROXY header
@@ -111,11 +132,12 @@ only when set.
   - optional `grpc_send_timeout`
   - optional `grpc_read_timeout`
 - per-location `limit_req` and `limit_conn` use the same option shapes as the server-level directives above
+- `locations` can express nginx modifiers in `path` and raw directives in `extra_config`, including exact matches, redirects, `try_files`, and 404 fallbacks
 
 
 ## Default Limit Baseline
 
-The role now renders global zones and applies them to HTTP sites by default:
+By default, the role renders global zones and applies them to HTTP sites:
 
 - request rate zone `perip_req`
   - key: `$binary_remote_addr`
@@ -162,6 +184,6 @@ These zones are then referenced by the server-level and location-level `limit_re
 
 ## Notes
 
-- the global HTTP redirect server also hosts the certbot HTTP-01 challenge path so HTTPS-only vhosts do not create a bootstrap problem
+- when `nginx_global_https_redirect` is enabled and `nginx_certbot_http_01_enabled` is true, the global HTTP redirect server serves the certbot HTTP-01 challenge path before redirecting other requests
 - this role does not install Podman or prepare the Quadlet unit directory; apply
   the `podman` role first
