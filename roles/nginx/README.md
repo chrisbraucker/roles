@@ -107,6 +107,7 @@ only when set.
 - set `listen_https_proxy_protocol: true` on an HTTPS site when it receives traffic from a local stream proxy that sends PROXY protocol; Nginx restores the client address and port for logs and forwarded headers
 - `nginx_http_https_proxy_protocol_trusted_addresses` lists the proxy addresses allowed to supply PROXY headers and defaults to `127.0.0.1`
 - sites using PROXY protocol must use HTTPS-only server blocks; their `X-Forwarded-Port` and `grpc_set_headers` default use the original destination port from the PROXY header
+- for NGINX-generated redirects behind a stream proxy, use `absolute_redirect off;` in the affected location's `extra_config` to keep redirects relative and avoid exposing the internal listener port
 - per-site `hsts: true` enables HSTS using `nginx_http_site_hsts_header_value`
 - by default, HTTP sites inherit server-level request-rate and connection limits from `nginx_http_site_default_limit_req` and `nginx_http_site_default_limit_conn`
 - set `use_default_limits: false` on a site to opt out, or define `limit_req` / `limit_conn` explicitly per site

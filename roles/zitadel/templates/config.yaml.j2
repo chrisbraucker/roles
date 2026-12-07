@@ -25,3 +25,10 @@ Database:
 {% if zitadel_login_enabled | bool %}
 DefaultInstance.Features.LoginV2.BaseURI: '{{ zitadel_login_base_uri }}'
 {% endif %}
+{% if zitadel_httpclient_denylist | length > 0 %}
+HTTPClient:
+  DenyList:
+{% for denied_address in zitadel_httpclient_denylist %}
+    - '{{ denied_address }}'
+{% endfor %}
+{% endif %}

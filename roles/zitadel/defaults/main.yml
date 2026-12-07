@@ -40,6 +40,7 @@ zitadel_setup_timeout: 600
 zitadel_setup_init_projections: true
 
 zitadel_log_level: 'info'
+zitadel_httpclient_denylist: []
 zitadel_listen_port: 8080
 zitadel_external_domain: ''
 zitadel_external_port: 443

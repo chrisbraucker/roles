@@ -159,6 +159,12 @@ argument_specs:
         default: 'info'
         description: 'ZITADEL log level written to the public runtime configuration.'
 
+      zitadel_httpclient_denylist:
+        type: 'list'
+        elements: 'str'
+        default: []
+        description: 'Optional HTTP client denylist override written to the public configuration.'
+
       zitadel_listen_port:
         type: 'int'
         default: 8080
